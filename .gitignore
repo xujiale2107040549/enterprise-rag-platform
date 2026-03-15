@@ -1,0 +1,58 @@
+# Java
+*.class
+*.jar
+*.war
+*.ear
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+.env.local
+*.env
+
+# Data
+data/
+models/
+*.pkl
+*.bin
+*.pt
+*.onnx
+
+# Qdrant
+qdrant_data/
+
+# Elasticsearch
+es_data/
+
+# Neo4j
+neo4j_data/
+
+# Redis
+redis_data/

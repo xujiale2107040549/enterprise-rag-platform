@@ -1,0 +1,78 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: rag-gateway
+  
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:rag_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# Python 服务配置
+ai-services:
+  retrieval:
+    url: ${RETRIEVAL_SERVICE_URL:http://localhost:8001}
+  rerank:
+    url: ${RERANK_SERVICE_URL:http://localhost:8002}
+  graphrag:
+    url: ${GRAPHRAG_SERVICE_URL:http://localhost:8003}
+  embedding:
+    url: ${EMBEDDING_SERVICE_URL:http://localhost:8004}
+  evaluation:
+    url: ${EVALUATION_SERVICE_URL:http://localhost:8005}
+
+# Feign 配置
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 30000
+        loggerLevel: BASIC
+
+# Resilience4j 熔断配置
+resilience4j:
+  circuitbreaker:
+    instances:
+      retrievalService:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+      rerankService:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+# Logging
+logging:
+  level:
+    com.enterprise.rag: DEBUG
+    org.springframework.web: INFO

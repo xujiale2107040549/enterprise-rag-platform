@@ -1,0 +1,161 @@
+version: '3.8'
+
+services:
+  # ==================== Java Gateway ====================
+  gateway:
+    build:
+      context: ./java-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - RETRIEVAL_SERVICE_URL=http://retrieval:8001
+      - RERANK_SERVICE_URL=http://rerank:8002
+      - GRAPHRAG_SERVICE_URL=http://graphrag:8003
+      - EMBEDDING_SERVICE_URL=http://embedding:8004
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rag_db
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
+      - REDIS_HOST=redis
+    depends_on:
+      - postgres
+      - redis
+      - retrieval
+      - rerank
+    networks:
+      - rag-network
+
+  # ==================== Python AI Services ====================
+  retrieval:
+    build:
+      context: ./python-services/retrieval
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - MEILI_HOST=http://meilisearch:7700
+    depends_on:
+      - qdrant
+      - meilisearch
+    networks:
+      - rag-network
+
+  rerank:
+    build:
+      context: ./python-services/rerank
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8002"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - rag-network
+
+  graphrag:
+    build:
+      context: ./python-services/graphrag
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=neo4j
+      - NEO4J_PASSWORD=password
+    depends_on:
+      - neo4j
+    networks:
+      - rag-network
+
+  embedding:
+    build:
+      context: ./python-services/embedding
+      dockerfile: Dockerfile
+    ports:
+      - "8004:8004"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - rag-network
+
+  # ==================== Storage Layer ====================
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=rag_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - rag-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - rag-network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - rag-network
+
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    ports:
+      - "7700:7700"
+    environment:
+      - MEILI_MASTER_KEY=masterKey
+      - MEILI_ENV=development
+    volumes:
+      - meili_data:/meili_data
+    networks:
+      - rag-network
+
+  neo4j:
+    image: neo4j:5-community
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/password
+    volumes:
+      - neo4j_data:/data
+    networks:
+      - rag-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  meili_data:
+  neo4j_data:
+
+networks:
+  rag-network:
+    driver: bridge
